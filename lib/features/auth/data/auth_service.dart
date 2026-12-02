@@ -53,6 +53,20 @@ class AuthService {
 
       return token;
     } on DioException catch (error) {
+      final dynamic body = error.response?.data;
+      final Object? serverDetail = body is Map<String, dynamic>
+          ? body['detail']
+          : null;
+
+      if (error.response?.statusCode == 401) {
+        throw AuthException(
+          serverDetail is String && serverDetail.isNotEmpty
+              ? serverDetail
+              : 'Correo o contraseña incorrectos.',
+          detail: ApiClient.friendlyMessage(error),
+        );
+      }
+
       throw AuthException(
         'No se pudo iniciar sesión. Verifica tus credenciales o la conexión.',
         detail: ApiClient.friendlyMessage(error),
