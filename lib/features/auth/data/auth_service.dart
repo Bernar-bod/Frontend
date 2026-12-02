@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../../../core/network/api_client.dart';
+import 'user.dart';
 
 /// Error de autenticación con un mensaje listo para mostrar en la interfaz.
 class AuthException implements Exception {
@@ -15,17 +16,22 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
+/// Sesión devuelta por el backend al iniciar sesión.
+class AuthSession {
+  const AuthSession({required this.token, required this.user});
+
+  final String token;
+  final AppUser user;
+}
+
 /// Servicio de autenticación contra el backend FastAPI.
 class AuthService {
   AuthService(this._apiClient);
 
   final ApiClient _apiClient;
 
-  /// Intenta iniciar sesión y devuelve el token de acceso.
-  ///
-  /// El backend todavía no expone autenticación real; ante cualquier fallo se
-  /// lanza una [AuthException] con el mensaje que verá la persona usuaria.
-  Future<String> login({
+  /// Inicia sesión y devuelve el token junto con los datos del usuario.
+  Future<AuthSession> login({
     required String email,
     required String password,
   }) async {
@@ -36,22 +42,33 @@ class AuthService {
       );
 
       final dynamic data = response.data;
-      String? token;
-      if (data is Map<String, dynamic>) {
-        final Object? raw = data['access_token'] ?? data['token'];
-        if (raw is String && raw.isNotEmpty) {
-          token = raw;
-        }
+      if (data is! Map<String, dynamic>) {
+        throw const AuthException(
+          'No se pudo iniciar sesión. Verifica tus credenciales o la conexión.',
+          detail: 'El servidor devolvió una respuesta inesperada.',
+        );
       }
 
-      if (token == null || token.isEmpty) {
+      final Object? rawToken = data['access_token'] ?? data['token'];
+      if (rawToken is! String || rawToken.isEmpty) {
         throw const AuthException(
           'No se pudo iniciar sesión. Verifica tus credenciales o la conexión.',
           detail: 'El servidor no devolvió un token de acceso.',
         );
       }
 
-      return token;
+      final Object? rawUser = data['user'];
+      if (rawUser is! Map<String, dynamic>) {
+        throw const AuthException(
+          'No se pudo iniciar sesión. Verifica tus credenciales o la conexión.',
+          detail: 'El servidor no devolvió los datos del usuario.',
+        );
+      }
+
+      return AuthSession(
+        token: rawToken,
+        user: AppUser.fromJson(rawUser),
+      );
     } on DioException catch (error) {
       final dynamic body = error.response?.data;
       final Object? serverDetail = body is Map<String, dynamic>

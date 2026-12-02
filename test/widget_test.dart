@@ -5,12 +5,14 @@ import 'package:papercontrol_mobile/core/network/api_client.dart';
 import 'package:papercontrol_mobile/core/storage/secure_storage.dart';
 import 'package:papercontrol_mobile/features/auth/data/auth_service.dart';
 import 'package:papercontrol_mobile/features/auth/state/auth_state.dart';
+import 'package:papercontrol_mobile/features/orders/data/orders_service.dart';
 
 /// Almacenamiento en memoria para no depender de los canales de plataforma.
 class _FakeSecureStorage extends SecureStorage {
   _FakeSecureStorage({this.token});
 
   String? token;
+  String? userJson;
 
   @override
   Future<void> saveToken(String token) async => this.token = token;
@@ -20,13 +22,26 @@ class _FakeSecureStorage extends SecureStorage {
 
   @override
   Future<void> deleteToken() async => token = null;
+
+  @override
+  Future<void> saveUserJson(String json) async => userJson = json;
+
+  @override
+  Future<String?> readUserJson() async => userJson;
+
+  @override
+  Future<void> deleteUser() async => userJson = null;
 }
 
 Widget _buildApp(SecureStorage storage) {
   final ApiClient apiClient = ApiClient(storage);
   final AuthState authState = AuthState(AuthService(apiClient), storage);
+  final OrdersService ordersService = OrdersService(apiClient);
 
-  return PaperControlApp(authState: authState);
+  return PaperControlApp(
+    authState: authState,
+    ordersService: ordersService,
+  );
 }
 
 void main() {

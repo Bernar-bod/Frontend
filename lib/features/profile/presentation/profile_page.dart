@@ -2,15 +2,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../auth/data/user.dart';
 import '../../auth/state/auth_state.dart';
+import '../../orders/data/orders_service.dart';
+import '../../orders/presentation/order_history_list.dart';
 
-/// Pantalla del perfil de la persona usuaria (Día 1: invitado).
+/// Perfil de la persona usuaria con su historial de compras (CA-17).
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final AuthState authState = context.watch<AuthState>();
+    final OrdersService ordersService = context.read<OrdersService>();
+    final AppUser? user = authState.user;
     final TextTheme textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
@@ -28,13 +33,16 @@ class ProfilePage extends StatelessWidget {
               ),
               child: Row(
                 children: <Widget>[
-                  const CircleAvatar(
+                  CircleAvatar(
                     radius: 28,
                     backgroundColor: AppColors.primarySoft,
-                    child: Icon(
-                      Icons.person,
-                      size: 30,
-                      color: AppColors.primary,
+                    child: Text(
+                      user?.inicial ?? '?',
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 16),
@@ -42,14 +50,48 @@ class ProfilePage extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text('Invitado', style: textTheme.titleMedium),
+                        Text(
+                          user?.nombre.isNotEmpty == true
+                              ? user!.nombre
+                              : 'Invitado',
+                          style: textTheme.titleMedium,
+                        ),
                         const SizedBox(height: 2),
-                        Text('Rol: Cliente', style: textTheme.bodySmall),
+                        Text(
+                          user?.email.isNotEmpty == true ? user!.email : '—',
+                          style: textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySoft,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            user?.rolLabel ?? 'Cliente',
+                            style: const TextStyle(
+                              color: AppColors.primaryDark,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 24),
+            Text('Historial de compras', style: textTheme.titleMedium),
+            const SizedBox(height: 12),
+            OrderHistoryList(
+              ordersService: ordersService,
+              shrinkWrap: true,
             ),
             const SizedBox(height: 24),
             OutlinedButton.icon(

@@ -1,20 +1,21 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../../../features/shared/widgets/empty_state.dart';
+import '../data/orders_service.dart';
+import 'order_history_list.dart';
 
-/// Pantalla de pedidos (Día 1: sin datos reales).
+/// Pantalla con todos los pedidos de la persona autenticada.
 class OrdersPage extends StatelessWidget {
   const OrdersPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final OrdersService ordersService = context.read<OrdersService>();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Pedidos')),
-      body: const SafeArea(
-        child: EmptyState(
-          icon: Icons.receipt_long_outlined,
-          message: 'No tienes pedidos registrados',
-        ),
+      body: SafeArea(
+        child: OrderHistoryList(ordersService: ordersService),
       ),
     );
   }

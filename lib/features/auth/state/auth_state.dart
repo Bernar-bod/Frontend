@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../../../core/storage/secure_storage.dart';
 import '../data/auth_service.dart';
+import '../data/user.dart';
 
 /// Estado de la sesión de la persona usuaria.
 enum AuthStatus {
@@ -25,19 +28,23 @@ class AuthState extends ChangeNotifier {
   AuthStatus _status = AuthStatus.unknown;
   bool _isLoading = false;
   String? _token;
+  AppUser? _user;
   String? _errorMessage;
   String? _errorDetail;
 
   AuthStatus get status => _status;
   bool get isLoading => _isLoading;
   String? get token => _token;
+  AppUser? get user => _user;
   String? get errorMessage => _errorMessage;
   String? get errorDetail => _errorDetail;
   bool get isAuthenticated => _status == AuthStatus.authenticated;
 
-  /// Lee el token guardado al iniciar la app.
+  /// Lee el token y los datos del usuario guardados al iniciar la app.
   Future<void> bootstrap() async {
     String? token;
+    AppUser? user;
+
     try {
       token = await _storage.readToken();
     } catch (_) {
@@ -46,14 +53,27 @@ class AuthState extends ChangeNotifier {
       token = null;
     }
 
+    try {
+      final String? rawUser = await _storage.readUserJson();
+      if (rawUser != null && rawUser.isNotEmpty) {
+        final Object? decoded = jsonDecode(rawUser);
+        if (decoded is Map<String, dynamic>) {
+          user = AppUser.fromJson(decoded);
+        }
+      }
+    } catch (_) {
+      user = null;
+    }
+
     _token = token;
+    _user = user;
     _status = token == null || token.isEmpty
         ? AuthStatus.unauthenticated
         : AuthStatus.authenticated;
     notifyListeners();
   }
 
-  /// Inicia sesión y guarda el token. Devuelve `true` si fue exitoso.
+  /// Inicia sesión, guarda el token y los datos del usuario.
   Future<bool> login({required String email, required String password}) async {
     if (_isLoading) {
       return false;
@@ -65,13 +85,19 @@ class AuthState extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final String token = await _authService.login(
+      final AuthSession session = await _authService.login(
         email: email,
         password: password,
       );
-      await _storage.saveToken(token);
+      await _storage.saveToken(session.token);
+      try {
+        await _storage.saveUserJson(jsonEncode(session.user.toJson()));
+      } catch (_) {
+        // La sesión funciona aunque no se puedan persistir los datos.
+      }
 
-      _token = token;
+      _token = session.token;
+      _user = session.user;
       _status = AuthStatus.authenticated;
       return true;
     } on AuthException catch (error) {
@@ -88,15 +114,21 @@ class AuthState extends ChangeNotifier {
     }
   }
 
-  /// Cierra la sesión y elimina el token del almacenamiento seguro.
+  /// Cierra la sesión y elimina los datos del almacenamiento seguro.
   Future<void> logout() async {
     try {
       await _storage.deleteToken();
     } catch (_) {
       // Aun si falla el borrado, la sesión local se cierra.
     }
+    try {
+      await _storage.deleteUser();
+    } catch (_) {
+      // Ignorar: el token ya no está disponible.
+    }
 
     _token = null;
+    _user = null;
     _status = AuthStatus.unauthenticated;
     _errorMessage = null;
     _errorDetail = null;
