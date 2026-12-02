@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme/app_theme.dart';
-
 /// Pantalla mostrada mientras se revisa si hay una sesión guardada.
 class SplashPage extends StatelessWidget {
   const SplashPage({super.key});
@@ -13,24 +11,13 @@ class SplashPage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Container(
-              width: 76,
-              height: 76,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: const Text(
-                'P',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 38,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+            Image.asset(
+              'assets/images/logo.png',
+              width: 200,
+              fit: BoxFit.contain,
+              semanticLabel: 'Logo de PaperControl',
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Text(
               'PaperControl',
               style: Theme.of(context).textTheme.headlineSmall,

@@ -180,24 +180,13 @@ class _Brand extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: <Widget>[
-        Container(
-          width: 64,
-          height: 64,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: const Text(
-            'P',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 32,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+        Image.asset(
+          'assets/images/logo.png',
+          width: 180,
+          fit: BoxFit.contain,
+          semanticLabel: 'Logo de PaperControl',
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         Text('PaperControl', style: Theme.of(context).textTheme.headlineSmall),
       ],
     );
