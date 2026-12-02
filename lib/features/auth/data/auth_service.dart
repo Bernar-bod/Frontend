@@ -5,12 +5,15 @@ import 'user.dart';
 
 /// Error de autenticación con un mensaje listo para mostrar en la interfaz.
 class AuthException implements Exception {
-  const AuthException(this.message, {this.detail});
+  const AuthException(this.message, {this.detail, this.statusCode});
 
   final String message;
 
   /// Detalle técnico amigable (por ejemplo, el error de red traducido).
   final String? detail;
+
+  /// Código HTTP cuando el servidor respondió.
+  final int? statusCode;
 
   @override
   String toString() => message;
@@ -81,12 +84,44 @@ class AuthService {
               ? serverDetail
               : 'Correo o contraseña incorrectos.',
           detail: ApiClient.friendlyMessage(error),
+          statusCode: 401,
         );
       }
 
       throw AuthException(
         'No se pudo iniciar sesión. Verifica tus credenciales o la conexión.',
         detail: ApiClient.friendlyMessage(error),
+        statusCode: error.response?.statusCode,
+      );
+    }
+  }
+
+  /// Perfil de la sesión actual; sirve para validar el token guardado.
+  Future<AppUser> me() async {
+    try {
+      final Response<dynamic> response = await _apiClient.dio.get<dynamic>(
+        '/auth/me',
+      );
+      final Object? data = response.data;
+      if (data is! Map<String, dynamic>) {
+        throw const AuthException(
+          'El servidor devolvió una respuesta inesperada.',
+        );
+      }
+      return AppUser.fromJson(data);
+    } on AuthException {
+      rethrow;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 401) {
+        throw const AuthException(
+          'Tu sesión expiró. Inicia sesión de nuevo.',
+          statusCode: 401,
+        );
+      }
+      throw AuthException(
+        'No se pudo validar la sesión.',
+        detail: ApiClient.friendlyMessage(error),
+        statusCode: error.response?.statusCode,
       );
     }
   }

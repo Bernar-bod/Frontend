@@ -65,11 +65,44 @@ class AuthState extends ChangeNotifier {
       user = null;
     }
 
+    if (token == null || token.isEmpty) {
+      _token = null;
+      _user = null;
+      _status = AuthStatus.unauthenticated;
+      notifyListeners();
+      return;
+    }
+
     _token = token;
     _user = user;
-    _status = token == null || token.isEmpty
-        ? AuthStatus.unauthenticated
-        : AuthStatus.authenticated;
+    _status = AuthStatus.authenticated;
+
+    // Valida el token guardado contra el servidor. Si la red falla se conserva
+    // la sesión cacheada; si el servidor responde 401, se cierra la sesión.
+    try {
+      final AppUser actual = await _authService.me();
+      _user = actual;
+      try {
+        await _storage.saveUserJson(jsonEncode(actual.toJson()));
+      } catch (_) {
+        // La sesión funciona aunque no se puedan persistir los datos.
+      }
+    } on AuthException catch (error) {
+      if (error.statusCode == 401) {
+        _token = null;
+        _user = null;
+        _status = AuthStatus.unauthenticated;
+        try {
+          await _storage.deleteToken();
+          await _storage.deleteUser();
+        } catch (_) {
+          // El estado local ya quedó sin sesión.
+        }
+      }
+    } catch (_) {
+      // Error inesperado de red o del almacenamiento: mantener la sesión.
+    }
+
     notifyListeners();
   }
 

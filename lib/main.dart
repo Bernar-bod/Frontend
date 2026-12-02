@@ -5,6 +5,7 @@ import 'core/network/api_client.dart';
 import 'core/storage/secure_storage.dart';
 import 'features/auth/data/auth_service.dart';
 import 'features/auth/state/auth_state.dart';
+import 'features/catalog/data/catalog_service.dart';
 import 'features/orders/data/orders_service.dart';
 
 void main() {
@@ -14,8 +15,13 @@ void main() {
   final ApiClient apiClient = ApiClient(secureStorage);
   final AuthState authState = AuthState(AuthService(apiClient), secureStorage);
   final OrdersService ordersService = OrdersService(apiClient);
+  final CatalogService catalogService = CatalogService(apiClient);
 
   runApp(
-    PaperControlApp(authState: authState, ordersService: ordersService),
+    PaperControlApp(
+      authState: authState,
+      ordersService: ordersService,
+      catalogService: catalogService,
+    ),
   );
 }

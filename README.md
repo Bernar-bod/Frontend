@@ -10,18 +10,18 @@ pagos.
   información; toda la lógica de negocio vive en el backend FastAPI.
 - **Requisitos:** Flutter 3.50.1 / Dart 3.14.0 (o superior compatible).
 
-## Estado actual (Día 1)
-
-Esqueleto de la aplicación:
+## Estado actual (Día 2)
 
 - Tema PaperControl (Material 3, color primario `#8042EB`).
-- Navegación por pestañas con `StatefulShellRoute.indexedStack`:
-  Catálogo, Pedidos y Perfil.
-- Pantalla de inicio de sesión (aún sin autenticación real en el backend).
-- Cliente HTTP con interceptor `Authorization: Bearer <token>`.
-- Almacenamiento seguro del token y arranque con sesión (bootstrap).
-- Pantallas base con estados vacíos; la funcionalidad real llega en fases
-  posteriores.
+- Login real contra la API, con mensaje de error del servidor y sesión
+  persistente en almacenamiento seguro.
+- Restauración de sesión al abrir la app mediante `/auth/me` y los datos del
+  usuario guardados.
+- Perfil con nombre, correo, rol e historial de compras propio (CA-17).
+- Catálogo con búsqueda por nombre/código, filtro por categoría y ficha de
+  producto con precio, código, proveedor, stock y foto (RF-04, RF-05).
+- Pedidos: historial del cliente autenticado con estado, fecha y total.
+- Navegación por pestañas: Catálogo, Pedidos y Perfil.
 
 ## Puesta en marcha
 
@@ -77,10 +77,10 @@ lib/
 │   ├── storage/secure_storage.dart
 │   └── router/app_router.dart   # go_router con shell de pestañas
 ├── features/
-│   ├── auth/                    # Servicio, estado y pantalla de login
-│   ├── catalog/                 # Catálogo (placeholder)
-│   ├── orders/                  # Pedidos (placeholder)
-│   ├── profile/                 # Perfil (placeholder)
+│   ├── auth/                    # Servicio, estado, modelo de usuario y login
+│   ├── catalog/                 # Servicio, modelo, catálogo y ficha
+│   ├── orders/                  # Servicio, modelo e historial de pedidos
+│   ├── profile/                 # Perfil con datos reales e historial
 │   └── shared/widgets/          # EmptyState, Splash
 └── data/                        # Reservado para la capa de datos local
 ```
@@ -90,8 +90,20 @@ lib/
 ```bash
 flutter pub get
 flutter analyze   # 0 issues
-flutter test      # tests de humo de navegación y login
+flutter test      # modelo, formatos y humo de navegación/login
+flutter build web --dart-define=API_URL=http://localhost:8000/api/v1
 ```
+
+Para ver la app en el navegador sin Android SDK:
+
+```bash
+flutter build web --dart-define=API_URL=http://localhost:8000/api/v1
+python -m http.server 8081 --bind 127.0.0.1 --directory build/web
+# http://localhost:8081
+```
+
+> En esta máquina el puerto 8080 puede estar ocupado por un servicio de
+> National Instruments; por eso se usa 8081.
 
 ## Notas del entorno
 

@@ -5,6 +5,7 @@ import 'package:papercontrol_mobile/core/network/api_client.dart';
 import 'package:papercontrol_mobile/core/storage/secure_storage.dart';
 import 'package:papercontrol_mobile/features/auth/data/auth_service.dart';
 import 'package:papercontrol_mobile/features/auth/state/auth_state.dart';
+import 'package:papercontrol_mobile/features/catalog/data/catalog_service.dart';
 import 'package:papercontrol_mobile/features/orders/data/orders_service.dart';
 
 /// Almacenamiento en memoria para no depender de los canales de plataforma.
@@ -37,10 +38,12 @@ Widget _buildApp(SecureStorage storage) {
   final ApiClient apiClient = ApiClient(storage);
   final AuthState authState = AuthState(AuthService(apiClient), storage);
   final OrdersService ordersService = OrdersService(apiClient);
+  final CatalogService catalogService = CatalogService(apiClient);
 
   return PaperControlApp(
     authState: authState,
     ordersService: ordersService,
+    catalogService: catalogService,
   );
 }
 
@@ -65,7 +68,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Catálogo'), findsWidgets);
-    expect(find.text('Aún no hay productos disponibles'), findsOneWidget);
     expect(find.text('Ingresar'), findsNothing);
   });
 }

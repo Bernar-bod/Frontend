@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/state/auth_state.dart';
+import 'features/catalog/data/catalog_service.dart';
 import 'features/orders/data/orders_service.dart';
 
 /// Raíz de la aplicación PaperControl Móvil.
@@ -13,10 +14,12 @@ class PaperControlApp extends StatefulWidget {
     super.key,
     required this.authState,
     required this.ordersService,
+    required this.catalogService,
   });
 
   final AuthState authState;
   final OrdersService ordersService;
+  final CatalogService catalogService;
 
   @override
   State<PaperControlApp> createState() => _PaperControlAppState();
@@ -43,6 +46,7 @@ class _PaperControlAppState extends State<PaperControlApp> {
       providers: [
         ChangeNotifierProvider<AuthState>.value(value: widget.authState),
         Provider<OrdersService>.value(value: widget.ordersService),
+        Provider<CatalogService>.value(value: widget.catalogService),
       ],
       child: MaterialApp.router(
         title: 'PaperControl',
