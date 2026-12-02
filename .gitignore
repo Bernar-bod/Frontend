@@ -7,6 +7,24 @@ build/
 .flutter-plugins
 .flutter-plugins-dependencies
 *.iml
+*.class
+*.log
+*.pyc
+*.swp
+*.ipr
+*.iws
+.buildlog/
+.history/
+.svn/
+migrate_working_dir/
+**/doc/api/
+**/ios/Flutter/.last_build_id
+/coverage/
+app.*.symbols
+app.*.map.json
+/android/app/debug
+/android/app/profile
+/android/app/release
 
 # Entorno y secretos
 .env
