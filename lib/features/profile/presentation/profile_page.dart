@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/data/user.dart';
 import '../../auth/state/auth_state.dart';
+import '../../cart/state/cart_state.dart';
 import '../../orders/data/orders_service.dart';
 import '../../orders/presentation/order_history_list.dart';
 
@@ -97,7 +98,10 @@ class ProfilePage extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: authState.isLoading
                   ? null
-                  : () => context.read<AuthState>().logout(),
+                  : () {
+                      context.read<CartState>().clear();
+                      context.read<AuthState>().logout();
+                    },
               icon: const Icon(Icons.logout, size: 18),
               label: const Text('Cerrar sesión'),
               style: OutlinedButton.styleFrom(

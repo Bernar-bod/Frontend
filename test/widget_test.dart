@@ -5,6 +5,7 @@ import 'package:papercontrol_mobile/core/network/api_client.dart';
 import 'package:papercontrol_mobile/core/storage/secure_storage.dart';
 import 'package:papercontrol_mobile/features/auth/data/auth_service.dart';
 import 'package:papercontrol_mobile/features/auth/state/auth_state.dart';
+import 'package:papercontrol_mobile/features/cart/state/cart_state.dart';
 import 'package:papercontrol_mobile/features/catalog/data/catalog_service.dart';
 import 'package:papercontrol_mobile/features/orders/data/orders_service.dart';
 
@@ -44,6 +45,7 @@ Widget _buildApp(SecureStorage storage) {
     authState: authState,
     ordersService: ordersService,
     catalogService: catalogService,
+    cartState: CartState(),
   );
 }
 

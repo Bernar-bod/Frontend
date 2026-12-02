@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../shared/widgets/order_status_chip.dart';
 import '../data/order_summary.dart';
 import '../data/orders_service.dart';
+import 'order_detail_page.dart';
 
 /// Lista del historial de pedidos con estados de carga, error y vacío.
 class OrderHistoryList extends StatefulWidget {
@@ -19,10 +21,10 @@ class OrderHistoryList extends StatefulWidget {
   final bool shrinkWrap;
 
   @override
-  State<OrderHistoryList> createState() => _OrderHistoryListState();
+  State<OrderHistoryList> createState() => OrderHistoryListState();
 }
 
-class _OrderHistoryListState extends State<OrderHistoryList> {
+class OrderHistoryListState extends State<OrderHistoryList> {
   late Future<List<OrderSummary>> _future;
 
   @override
@@ -31,7 +33,11 @@ class _OrderHistoryListState extends State<OrderHistoryList> {
     _future = widget.ordersService.misPedidos();
   }
 
-  void _reload() {
+  /// Vuelve a consultar los pedidos (por ejemplo, al abrir la pestaña).
+  void reload() {
+    if (!mounted) {
+      return;
+    }
     setState(() {
       _future = widget.ordersService.misPedidos();
     });
@@ -55,7 +61,7 @@ class _OrderHistoryListState extends State<OrderHistoryList> {
                 message:
                     snapshot.error?.toString() ??
                     'No se pudieron cargar los pedidos.',
-                onRetry: _reload,
+                onRetry: reload,
               );
             }
 
@@ -81,11 +87,11 @@ class _OrderHistoryListState extends State<OrderHistoryList> {
               );
             }
 
-            return ListView.separated(
+            final ListView lista = ListView.separated(
               shrinkWrap: widget.shrinkWrap,
               physics: widget.shrinkWrap
                   ? const NeverScrollableScrollPhysics()
-                  : null,
+                  : const AlwaysScrollableScrollPhysics(),
               padding: widget.shrinkWrap
                   ? EdgeInsets.zero
                   : const EdgeInsets.all(16),
@@ -93,6 +99,15 @@ class _OrderHistoryListState extends State<OrderHistoryList> {
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (BuildContext context, int index) =>
                   _OrderCard(order: pedidos[index]),
+            );
+
+            if (widget.shrinkWrap) {
+              return lista;
+            }
+
+            return RefreshIndicator(
+              onRefresh: () async => reload(),
+              child: lista,
             );
           },
     );
@@ -108,87 +123,88 @@ class _OrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(AppRadii.card),
+      child: InkWell(
         borderRadius: BorderRadius.circular(AppRadii.card),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Text('Pedido #${order.id}', style: textTheme.titleMedium),
-              ),
-              _StatusChip(estado: order.estado, label: order.estadoLabel),
-            ],
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => OrderDetailPage(pedidoId: order.id),
           ),
-          const SizedBox(height: 10),
-          Row(
+        ),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadii.card),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const Icon(
-                Icons.calendar_today_outlined,
-                size: 15,
-                color: AppColors.muted,
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      'Pedido #${order.id}',
+                      style: textTheme.titleMedium,
+                    ),
+                  ),
+                  OrderStatusChip(
+                    estado: order.estado,
+                    label: order.estadoLabel,
+                  ),
+                ],
               ),
-              const SizedBox(width: 6),
-              Text(formatDate(order.createdAt), style: textTheme.bodySmall),
-              const Spacer(),
-              Text(
-                formatMoney(order.total),
-                style: textTheme.titleMedium?.copyWith(
-                  color: AppColors.primaryDark,
+              const SizedBox(height: 10),
+              Row(
+                children: <Widget>[
+                  const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 15,
+                    color: AppColors.muted,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(formatDate(order.createdAt), style: textTheme.bodySmall),
+                  const Spacer(),
+                  Text(
+                    formatMoney(order.total),
+                    style: textTheme.titleMedium?.copyWith(
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: <Widget>[
+                  Text(
+                    '${order.items} ${order.items == 1 ? 'artículo' : 'artículos'}',
+                    style: textTheme.bodySmall,
+                  ),
+                  const Spacer(),
+                  Text(
+                    order.saldo > 0
+                        ? 'Saldo ${formatMoney(order.saldo)}'
+                        : 'Pagado',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: order.saldo > 0
+                          ? AppColors.warning
+                          : AppColors.success,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              if (order.clienteNombre != null) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(
+                  'Cliente: ${order.clienteNombre}',
+                  style: textTheme.bodySmall,
                 ),
-              ),
+              ],
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            '${order.items} ${order.items == 1 ? 'artículo' : 'artículos'}',
-            style: textTheme.bodySmall,
-          ),
-          if (order.clienteNombre != null) ...<Widget>[
-            const SizedBox(height: 4),
-            Text('Cliente: ${order.clienteNombre}', style: textTheme.bodySmall),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.estado, required this.label});
-
-  final String estado;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color color = switch (estado) {
-      'entregado' => AppColors.success,
-      'cancelado' => AppColors.danger,
-      'preparado' => AppColors.primaryDark,
-      'confirmado' => AppColors.primary,
-      'pendiente' => AppColors.warning,
-      _ => AppColors.muted,
-    };
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );

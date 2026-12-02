@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'features/auth/state/auth_state.dart';
+import 'features/cart/state/cart_state.dart';
 import 'features/catalog/data/catalog_service.dart';
 import 'features/orders/data/orders_service.dart';
 
@@ -15,11 +16,13 @@ class PaperControlApp extends StatefulWidget {
     required this.authState,
     required this.ordersService,
     required this.catalogService,
+    required this.cartState,
   });
 
   final AuthState authState;
   final OrdersService ordersService;
   final CatalogService catalogService;
+  final CartState cartState;
 
   @override
   State<PaperControlApp> createState() => _PaperControlAppState();
@@ -45,6 +48,7 @@ class _PaperControlAppState extends State<PaperControlApp> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<AuthState>.value(value: widget.authState),
+        ChangeNotifierProvider<CartState>.value(value: widget.cartState),
         Provider<OrdersService>.value(value: widget.ordersService),
         Provider<CatalogService>.value(value: widget.catalogService),
       ],

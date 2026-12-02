@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../cart/presentation/cart_page.dart';
+import '../../cart/state/cart_state.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../data/catalog_service.dart';
 import '../data/product.dart';
@@ -73,7 +75,29 @@ class _CatalogPageState extends State<CatalogPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Catálogo')),
+      appBar: AppBar(
+        title: const Text('Catálogo'),
+        actions: <Widget>[
+          Consumer<CartState>(
+            builder: (BuildContext context, CartState carrito, _) {
+              return Badge.count(
+                count: carrito.items,
+                isLabelVisible: carrito.isNotEmpty,
+                backgroundColor: AppColors.danger,
+                child: IconButton(
+                  tooltip: 'Carrito',
+                  icon: const Icon(Icons.shopping_cart_outlined),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const CartPage(),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: <Widget>[

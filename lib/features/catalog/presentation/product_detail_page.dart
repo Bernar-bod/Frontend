@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../cart/state/cart_state.dart';
 import '../data/catalog_service.dart';
 import '../data/product.dart';
 
@@ -164,6 +165,30 @@ class _Detalle extends StatelessWidget {
           const SizedBox(height: 8),
           Text(producto.descripcion!, style: textTheme.bodyMedium),
         ],
+        const SizedBox(height: 24),
+        ElevatedButton.icon(
+          onPressed: producto.disponible
+              ? () {
+                  final CartState carrito = context.read<CartState>();
+                  final bool agregado = carrito.add(producto);
+                  ScaffoldMessenger.of(context)
+                    ..hideCurrentSnackBar()
+                    ..showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          agregado
+                              ? '${producto.nombre} agregado al carrito.'
+                              : 'No hay más existencias disponibles.',
+                        ),
+                      ),
+                    );
+                }
+              : null,
+          icon: const Icon(Icons.add_shopping_cart),
+          label: Text(
+            producto.disponible ? 'Agregar al carrito' : 'Producto agotado',
+          ),
+        ),
         const SizedBox(height: 28),
       ],
     );
