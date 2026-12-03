@@ -72,4 +72,18 @@ void main() {
     expect(find.text('Catálogo'), findsWidgets);
     expect(find.text('Ingresar'), findsNothing);
   });
+
+  testWidgets('abre el formulario de registro desde el login', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_buildApp(_FakeSecureStorage()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Crear cuenta'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Crea tu cuenta de cliente'), findsOneWidget);
+    expect(find.text('Confirmar contraseña'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Crear cuenta'), findsOneWidget);
+  });
 }

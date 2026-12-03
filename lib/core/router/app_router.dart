@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/login_page.dart';
+import '../../features/auth/presentation/register_page.dart';
 import '../../features/auth/state/auth_state.dart';
 import '../../features/catalog/presentation/catalog_page.dart';
 import '../../features/orders/presentation/orders_page.dart';
@@ -13,6 +14,7 @@ import '../theme/app_theme.dart';
 abstract final class AppRoutes {
   static const String splash = '/splash';
   static const String login = '/login';
+  static const String register = '/registro';
   static const String catalog = '/catalogo';
   static const String orders = '/pedidos';
   static const String profile = '/perfil';
@@ -32,16 +34,17 @@ GoRouter createAppRouter(AuthState authState) {
       final String location = state.matchedLocation;
       final bool isSplash = location == AppRoutes.splash;
       final bool isLogin = location == AppRoutes.login;
+      final bool isRegister = location == AppRoutes.register;
 
       if (status == AuthStatus.unknown) {
         return isSplash ? null : AppRoutes.splash;
       }
 
       if (status == AuthStatus.unauthenticated) {
-        return isLogin ? null : AppRoutes.login;
+        return (isLogin || isRegister) ? null : AppRoutes.login;
       }
 
-      return (isLogin || isSplash) ? AppRoutes.catalog : null;
+      return (isLogin || isRegister || isSplash) ? AppRoutes.catalog : null;
     },
     routes: <RouteBase>[
       GoRoute(
@@ -53,6 +56,11 @@ GoRouter createAppRouter(AuthState authState) {
         path: AppRoutes.login,
         builder: (BuildContext context, GoRouterState state) =>
             const LoginPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.register,
+        builder: (BuildContext context, GoRouterState state) =>
+            const RegisterPage(),
       ),
       StatefulShellRoute.indexedStack(
         builder:

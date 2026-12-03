@@ -1,6 +1,8 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../state/auth_state.dart';
 
@@ -159,6 +161,25 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                           const SizedBox(height: 12),
                           const _ForgotPasswordHint(),
+                          const SizedBox(height: 6),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              Text(
+                                '¿No tienes cuenta?',
+                                style: textTheme.bodySmall,
+                              ),
+                              TextButton(
+                                onPressed: authState.isLoading
+                                    ? null
+                                    : () {
+                                        authState.clearError();
+                                        context.go(AppRoutes.register);
+                                      },
+                                child: const Text('Crear cuenta'),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
                     ),

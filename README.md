@@ -10,18 +10,24 @@ pagos.
   información; toda la lógica de negocio vive en el backend FastAPI.
 - **Requisitos:** Flutter 3.50.1 / Dart 3.14.0 (o superior compatible).
 
-## Estado actual (Día 2)
+## Estado actual (Día 4)
 
 - Tema PaperControl (Material 3, color primario `#8042EB`).
-- Login real contra la API, con mensaje de error del servidor y sesión
-  persistente en almacenamiento seguro.
+- Registro de clientes desde la app (RF-01) y login real contra la API, con
+  mensaje de error del servidor y sesión persistente en almacenamiento seguro.
 - Restauración de sesión al abrir la app mediante `/auth/me` y los datos del
   usuario guardados.
 - Perfil con nombre, correo, rol e historial de compras propio (CA-17).
 - Catálogo con búsqueda por nombre/código, filtro por categoría y ficha de
   producto con precio, código, proveedor, stock y foto (RF-04, RF-05).
-- Pedidos: historial del cliente autenticado con estado, fecha y total.
-- Navegación por pestañas: Catálogo, Pedidos y Perfil.
+- Carrito con control de stock y creación de pedidos pendientes (RF-11).
+- Comprobantes: cada pago del pedido se descarga como PDF del servidor y se
+  comparte con la hoja del sistema mediante `printing` (RF-17).
+- Pedidos: historial del cliente con estado, total, abonos y saldo; detalle
+  navegable (RF-14, RF-16).
+- Navegación por pestañas: Catálogo, Pedidos y Perfil, con badge del carrito.
+- Notificaciones push: pendientes de integrar `firebase_messaging` cuando
+  exista el proyecto Firebase y el token del dispositivo.
 
 ## Puesta en marcha
 
@@ -107,7 +113,17 @@ python -m http.server 8081 --bind 127.0.0.1 --directory build/web
 
 ## Notas del entorno
 
-En la máquina de desarrollo actual no hay Android SDK ni Java instalados, por lo
-que no se puede ejecutar `flutter run` ni generar un APK en local; `pub get`,
-`analyze` y `test` sí funcionan. La ejecución en emulador/dispositivo queda
-pendiente de un entorno con las herramientas de Android o Xcode.
+En la máquina de desarrollo actual ya están instalados, sin Android Studio:
+
+- JDK 17 en `C:\Users\USUARIO\android-dev\jdk-17`
+- Android SDK en `%LOCALAPPDATA%\Android\Sdk`
+- `platform-tools`, `platforms;android-36` y `build-tools;36.0.0`
+- Variable `JAVA_HOME`, `ANDROID_HOME` y `PATH` a nivel de usuario
+
+El script reproducible es `scripts/instalar-android-ligero.ps1` (en la raíz del
+proyecto). Aún no hay emulador ni un teléfono conectado; para probar la app en un
+dispositivo basta con activar la depuración USB y ejecutar `flutter run`.
+
+La compilación de APK requiere además el NDK que pide la plantilla de Flutter
+(`28.2.13676358`). Sin un teléfono o emulador no se pueden validar cámara,
+escáner ni notificaciones push reales. iOS requiere macOS y Xcode.

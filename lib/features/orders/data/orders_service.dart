@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../../../core/network/api_client.dart';
@@ -69,6 +71,23 @@ class OrdersService {
     } catch (_) {
       throw const OrdersException(
         'No se pudo crear el pedido. Intenta de nuevo.',
+      );
+    }
+  }
+
+  /// Descarga el comprobante PDF de un pago (RF-17 / CA-12).
+  Future<Uint8List> descargarComprobante(int pagoId) async {
+    try {
+      final Response<List<int>> response = await _apiClient.dio.get<List<int>>(
+        '/pagos/$pagoId/comprobante',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return Uint8List.fromList(response.data ?? const <int>[]);
+    } on DioException catch (error) {
+      throw OrdersException(ApiClient.friendlyMessage(error));
+    } catch (_) {
+      throw const OrdersException(
+        'No se pudo generar el comprobante. Intenta de nuevo.',
       );
     }
   }

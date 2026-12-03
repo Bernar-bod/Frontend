@@ -122,16 +122,7 @@ class AuthState extends ChangeNotifier {
         email: email,
         password: password,
       );
-      await _storage.saveToken(session.token);
-      try {
-        await _storage.saveUserJson(jsonEncode(session.user.toJson()));
-      } catch (_) {
-        // La sesión funciona aunque no se puedan persistir los datos.
-      }
-
-      _token = session.token;
-      _user = session.user;
-      _status = AuthStatus.authenticated;
+      await _saveSession(session);
       return true;
     } on AuthException catch (error) {
       _errorMessage = error.message;
@@ -145,6 +136,59 @@ class AuthState extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// Registra una cuenta de cliente y deja la sesión iniciada (RF-01).
+  Future<bool> register({
+    required String nombre,
+    required String email,
+    required String password,
+    String? telefono,
+  }) async {
+    if (_isLoading) {
+      return false;
+    }
+
+    _isLoading = true;
+    _errorMessage = null;
+    _errorDetail = null;
+    notifyListeners();
+
+    try {
+      final AuthSession session = await _authService.register(
+        nombre: nombre,
+        email: email,
+        password: password,
+        telefono: telefono,
+      );
+      await _saveSession(session);
+      return true;
+    } on AuthException catch (error) {
+      _errorMessage = error.message;
+      _errorDetail = error.detail;
+      return false;
+    } catch (_) {
+      _errorMessage =
+          'No se pudo crear la cuenta. Verifica tu conexión e inténtalo de nuevo.';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Guarda el token y los datos de una sesión recién creada.
+  Future<void> _saveSession(AuthSession session) async {
+    await _storage.saveToken(session.token);
+    try {
+      await _storage.saveUserJson(jsonEncode(session.user.toJson()));
+    } catch (_) {
+      // La sesión funciona aunque no se puedan persistir los datos.
+    }
+
+    _token = session.token;
+    _user = session.user;
+    _status = AuthStatus.authenticated;
   }
 
   /// Cierra la sesión y elimina los datos del almacenamiento seguro.

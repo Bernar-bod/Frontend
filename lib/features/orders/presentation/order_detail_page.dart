@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
@@ -289,14 +292,59 @@ class _Item extends StatelessWidget {
   }
 }
 
-class _Pago extends StatelessWidget {
+class _Pago extends StatefulWidget {
   const _Pago({required this.pago});
 
   final OrderPayment pago;
 
   @override
+  State<_Pago> createState() => _PagoState();
+}
+
+class _PagoState extends State<_Pago> {
+  bool _generando = false;
+
+  /// Descarga el PDF del servidor y abre la hoja de compartir (RF-17).
+  Future<void> _compartir() async {
+    if (_generando) {
+      return;
+    }
+
+    setState(() => _generando = true);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    try {
+      final Uint8List bytes = await context
+          .read<OrdersService>()
+          .descargarComprobante(widget.pago.id);
+      await Printing.sharePdf(
+        bytes: bytes,
+        filename: 'comprobante-${widget.pago.id}.pdf',
+      );
+    } on OrdersException catch (error) {
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(error.message)));
+      }
+    } catch (_) {
+      if (mounted) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No se pudo compartir el comprobante en este dispositivo.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _generando = false);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
+    final OrderPayment pago = widget.pago;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
@@ -330,9 +378,55 @@ class _Pago extends StatelessWidget {
               ],
             ),
           ),
-          Text(
-            formatMoney(pago.monto),
-            style: textTheme.titleMedium?.copyWith(color: AppColors.success),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Text(
+                formatMoney(pago.monto),
+                style: textTheme.titleMedium?.copyWith(
+                  color: AppColors.success,
+                ),
+              ),
+              const SizedBox(height: 2),
+              if (_generando)
+                const Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              else
+                InkWell(
+                  onTap: _compartir,
+                  borderRadius: BorderRadius.circular(6),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        const Icon(
+                          Icons.share_outlined,
+                          size: 14,
+                          color: AppColors.primaryDark,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Comprobante',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppColors.primaryDark,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
