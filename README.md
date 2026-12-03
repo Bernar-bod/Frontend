@@ -125,5 +125,16 @@ proyecto). Aún no hay emulador ni un teléfono conectado; para probar la app en
 dispositivo basta con activar la depuración USB y ejecutar `flutter run`.
 
 La compilación de APK requiere además el NDK que pide la plantilla de Flutter
-(`28.2.13676358`). Sin un teléfono o emulador no se pueden validar cámara,
-escáner ni notificaciones push reales. iOS requiere macOS y Xcode.
+(`28.2.13676358`) y, por los plugins, los SDK 34/35 y CMake. El APK debug
+generado queda en `build/app/outputs/flutter-apk/app-debug.apk` (~167 MB) y está
+firmado con el certificado de depuración de Android.
+
+El APK actual se compiló con `API_URL=http://localhost:8000/api/v1`. Para
+instalarlo en un teléfono real hay que recompilar con la IP de la PC en la red
+(por ejemplo `http://192.168.100.24:8000/api/v1`) y levantar la API con
+`--host 0.0.0.0`; el teléfono debe estar en la misma Wi-Fi. `localhost` en el
+teléfono apunta al propio teléfono, no a la PC.
+
+Sin un teléfono o emulador no se pueden validar cámara, escáner ni
+notificaciones push reales (`adb devices` no lista dispositivos). iOS requiere
+macOS y Xcode.
