@@ -11,6 +11,7 @@ import '../../shared/widgets/empty_state.dart';
 import '../data/catalog_service.dart';
 import '../data/product.dart';
 import 'product_detail_page.dart';
+import 'scan_page.dart';
 
 /// Catálogo con búsqueda y filtro por categoría (RF-04 / CA-03).
 class CatalogPage extends StatefulWidget {
@@ -24,7 +25,7 @@ class _CatalogPageState extends State<CatalogPage> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounce;
 
-  late Future<List<Product>> _productos;
+  late Future<CatalogResult> _productos;
   Future<List<String>>? _categorias;
   String _busqueda = '';
   String? _categoria;
@@ -78,6 +79,13 @@ class _CatalogPageState extends State<CatalogPage> {
       appBar: AppBar(
         title: const Text('Catálogo'),
         actions: <Widget>[
+          IconButton(
+            tooltip: 'Escanear código de barras',
+            icon: const Icon(Icons.qr_code_scanner),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const ScanPage())),
+          ),
           Consumer<CartState>(
             builder: (BuildContext context, CartState carrito, _) {
               return Badge.count(
@@ -88,9 +96,7 @@ class _CatalogPageState extends State<CatalogPage> {
                   tooltip: 'Carrito',
                   icon: const Icon(Icons.shopping_cart_outlined),
                   onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const CartPage(),
-                    ),
+                    MaterialPageRoute<void>(builder: (_) => const CartPage()),
                   ),
                 ),
               );
@@ -124,15 +130,19 @@ class _CatalogPageState extends State<CatalogPage> {
               ),
             ),
             _CategoriasFiltro(
-              categorias: _categorias ?? Future<List<String>>.value(const <String>[]),
+              categorias:
+                  _categorias ?? Future<List<String>>.value(const <String>[]),
               seleccionada: _categoria,
               onSelected: _filtrarCategoria,
             ),
             Expanded(
-              child: FutureBuilder<List<Product>>(
+              child: FutureBuilder<CatalogResult>(
                 future: _productos,
                 builder:
-                    (BuildContext context, AsyncSnapshot<List<Product>> snapshot) {
+                    (
+                      BuildContext context,
+                      AsyncSnapshot<CatalogResult> snapshot,
+                    ) {
                       if (snapshot.connectionState == ConnectionState.waiting) {
                         return const Center(child: CircularProgressIndicator());
                       }
@@ -146,34 +156,56 @@ class _CatalogPageState extends State<CatalogPage> {
                         );
                       }
 
-                      final List<Product> productos =
-                          snapshot.data ?? const <Product>[];
+                      final CatalogResult resultado =
+                          snapshot.data ??
+                          const CatalogResult(<Product>[], desdeCache: false);
+                      final List<Product> productos = resultado.productos;
                       if (productos.isEmpty) {
                         return RefreshIndicator(
                           onRefresh: () async => _recargar(),
                           child: ListView(
-                            children: const <Widget>[
-                              SizedBox(height: 60),
+                            children: <Widget>[
+                              const SizedBox(height: 60),
                               EmptyState(
-                                icon: Icons.menu_book_outlined,
-                                title: 'Sin resultados',
-                                message:
-                                    'No hay productos que coincidan con la búsqueda.',
+                                icon: resultado.desdeCache
+                                    ? Icons.cloud_off_outlined
+                                    : Icons.menu_book_outlined,
+                                title: resultado.desdeCache
+                                    ? 'Sin conexión'
+                                    : 'Sin resultados',
+                                message: resultado.desdeCache
+                                    ? 'No hay un catálogo guardado en este dispositivo.'
+                                    : 'No hay productos que coincidan con la búsqueda.',
                               ),
                             ],
                           ),
                         );
                       }
 
-                      return RefreshIndicator(
-                        onRefresh: () async => _recargar(),
-                        child: ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                          itemCount: productos.length,
-                          separatorBuilder: (_, _) => const SizedBox(height: 12),
-                          itemBuilder: (BuildContext context, int index) =>
-                              _ProductoCard(producto: productos[index]),
-                        ),
+                      return Column(
+                        children: <Widget>[
+                          if (resultado.desdeCache) const _OfflineBanner(),
+                          Expanded(
+                            child: RefreshIndicator(
+                              onRefresh: () async => _recargar(),
+                              child: ListView.separated(
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  8,
+                                  16,
+                                  24,
+                                ),
+                                itemCount: productos.length,
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: 12),
+                                itemBuilder: (
+                                  BuildContext context,
+                                  int index,
+                                ) => _ProductoCard(producto: productos[index]),
+                              ),
+                            ),
+                          ),
+                        ],
                       );
                     },
               ),
@@ -382,6 +414,31 @@ class _StockChip extends StatelessWidget {
   }
 }
 
+class _OfflineBanner extends StatelessWidget {
+  const _OfflineBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: AppColors.warning.withValues(alpha: 0.12),
+      child: const Row(
+        children: <Widget>[
+          Icon(Icons.cloud_off_outlined, size: 16, color: AppColors.warning),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Sin conexión: mostrando el catálogo guardado.',
+              style: TextStyle(fontSize: 12, color: AppColors.warning),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ErrorCatalogo extends StatelessWidget {
   const _ErrorCatalogo({required this.message, required this.onRetry});
 
@@ -396,7 +453,11 @@ class _ErrorCatalogo extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const Icon(Icons.cloud_off_outlined, size: 40, color: AppColors.danger),
+            const Icon(
+              Icons.cloud_off_outlined,
+              size: 40,
+              color: AppColors.danger,
+            ),
             const SizedBox(height: 12),
             Text(
               message,

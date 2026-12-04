@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../auth/state/auth_state.dart';
 import '../../shared/widgets/order_status_chip.dart';
 import '../data/order_detail.dart';
 import '../data/orders_service.dart';
@@ -21,17 +22,24 @@ class OrderDetailPage extends StatefulWidget {
 }
 
 class _OrderDetailPageState extends State<OrderDetailPage> {
-  late Future<OrderDetail> _futuro;
+  late Future<OrderDetailResult> _futuro;
 
   @override
   void initState() {
     super.initState();
-    _futuro = context.read<OrdersService>().obtener(widget.pedidoId);
+    _futuro = _cargar();
+  }
+
+  Future<OrderDetailResult> _cargar() {
+    return context.read<OrdersService>().obtener(
+      widget.pedidoId,
+      usuarioId: context.read<AuthState>().user?.id,
+    );
   }
 
   void _recargar() {
     setState(() {
-      _futuro = context.read<OrdersService>().obtener(widget.pedidoId);
+      _futuro = _cargar();
     });
   }
 
@@ -40,48 +48,56 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     return Scaffold(
       appBar: AppBar(title: Text('Pedido #${widget.pedidoId}')),
       body: SafeArea(
-        child: FutureBuilder<OrderDetail>(
+        child: FutureBuilder<OrderDetailResult>(
           future: _futuro,
-          builder: (BuildContext context, AsyncSnapshot<OrderDetail> snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
-            }
+          builder:
+              (
+                BuildContext context,
+                AsyncSnapshot<OrderDetailResult> snapshot,
+              ) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
 
-            if (snapshot.hasError) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      const Icon(
-                        Icons.cloud_off_outlined,
-                        size: 40,
-                        color: AppColors.danger,
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(32),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          const Icon(
+                            Icons.cloud_off_outlined,
+                            size: 40,
+                            color: AppColors.danger,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            snapshot.error?.toString() ??
+                                'No se pudo cargar el pedido.',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: AppColors.muted),
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: _recargar,
+                            child: const Text('Reintentar'),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        snapshot.error?.toString() ??
-                            'No se pudo cargar el pedido.',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.muted),
-                      ),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: _recargar,
-                        child: const Text('Reintentar'),
-                      ),
-                    ],
+                    ),
+                  );
+                }
+
+                final OrderDetailResult resultado = snapshot.data!;
+                return RefreshIndicator(
+                  onRefresh: () async => _recargar(),
+                  child: _Contenido(
+                    pedido: resultado.pedido,
+                    desdeCache: resultado.desdeCache,
                   ),
-                ),
-              );
-            }
-
-            return RefreshIndicator(
-              onRefresh: () async => _recargar(),
-              child: _Contenido(pedido: snapshot.data!),
-            );
-          },
+                );
+              },
         ),
       ),
     );
@@ -89,9 +105,10 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
 }
 
 class _Contenido extends StatelessWidget {
-  const _Contenido({required this.pedido});
+  const _Contenido({required this.pedido, this.desdeCache = false});
 
   final OrderDetail pedido;
+  final bool desdeCache;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +117,32 @@ class _Contenido extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: <Widget>[
+        if (desdeCache) ...<Widget>[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.warning.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(AppRadii.field),
+            ),
+            child: const Row(
+              children: <Widget>[
+                Icon(
+                  Icons.cloud_off_outlined,
+                  size: 16,
+                  color: AppColors.warning,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Sin conexión: datos guardados en el dispositivo.',
+                    style: TextStyle(fontSize: 12, color: AppColors.warning),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         Row(
           children: <Widget>[
             Expanded(
@@ -120,7 +163,9 @@ class _Contenido extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.warning.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(AppRadii.field),
-              border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+              border: Border.all(
+                color: AppColors.warning.withValues(alpha: 0.3),
+              ),
             ),
             child: Row(
               children: <Widget>[
@@ -194,7 +239,11 @@ class _Resumen extends StatelessWidget {
       ),
       child: Column(
         children: <Widget>[
-          _Fila(label: 'Total', value: formatMoney(pedido.total), destacado: true),
+          _Fila(
+            label: 'Total',
+            value: formatMoney(pedido.total),
+            destacado: true,
+          ),
           const SizedBox(height: 8),
           _Fila(label: 'Pagado', value: formatMoney(pedido.totalPagado)),
           const SizedBox(height: 8),
@@ -204,10 +253,7 @@ class _Resumen extends StatelessWidget {
             color: pedido.saldo > 0 ? AppColors.warning : AppColors.success,
           ),
           const SizedBox(height: 8),
-          _Fila(
-            label: 'Artículos',
-            value: '${pedido.items}',
-          ),
+          _Fila(label: 'Artículos', value: '${pedido.items}'),
         ],
       ),
     );
@@ -230,13 +276,13 @@ class _Fila extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
-    final Color colorFinal = color ??
-        (destacado ? AppColors.primaryDark : AppColors.text);
+    final Color colorFinal =
+        color ?? (destacado ? AppColors.primaryDark : AppColors.text);
     final TextStyle? estilo =
         (destacado ? textTheme.titleMedium : textTheme.bodyMedium)?.copyWith(
-      color: colorFinal,
-      fontWeight: destacado ? FontWeight.w700 : FontWeight.w500,
-    );
+          color: colorFinal,
+          fontWeight: destacado ? FontWeight.w700 : FontWeight.w500,
+        );
 
     return Row(
       children: <Widget>[

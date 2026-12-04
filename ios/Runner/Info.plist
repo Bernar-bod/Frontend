@@ -26,6 +26,9 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Escáner de códigos de barras (RF-08). -->
+	<key>NSCameraUsageDescription</key>
+	<string>PaperControl usa la cámara para escanear códigos de barras y consultar productos.</string>
 	<!-- Permitir HTTP sin TLS mientras el backend de desarrollo no tenga HTTPS. -->
 	<key>NSAppTransportSecurity</key>
 	<dict>

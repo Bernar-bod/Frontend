@@ -90,11 +90,31 @@ class ProfilePage extends StatelessWidget {
             const SizedBox(height: 24),
             Text('Historial de compras', style: textTheme.titleMedium),
             const SizedBox(height: 12),
-            OrderHistoryList(
-              ordersService: ordersService,
-              shrinkWrap: true,
-            ),
+            OrderHistoryList(ordersService: ordersService, shrinkWrap: true),
             const SizedBox(height: 24),
+            Text('Cuenta', style: textTheme.titleMedium),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: authState.isLoading
+                  ? null
+                  : () => showDialog<bool>(
+                      context: context,
+                      builder: (BuildContext context) =>
+                          const _DeleteAccountDialog(),
+                    ),
+              icon: const Icon(Icons.delete_forever_outlined, size: 18),
+              label: const Text('Eliminar mi cuenta'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.danger,
+                side: BorderSide(
+                  color: AppColors.danger.withValues(alpha: 0.4),
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadii.button),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: authState.isLoading
                   ? null
@@ -105,10 +125,8 @@ class ProfilePage extends StatelessWidget {
               icon: const Icon(Icons.logout, size: 18),
               label: const Text('Cerrar sesión'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.danger,
-                side: BorderSide(
-                  color: AppColors.danger.withValues(alpha: 0.4),
-                ),
+                foregroundColor: AppColors.primaryDark,
+                side: const BorderSide(color: AppColors.border),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(AppRadii.button),
                 ),
@@ -123,6 +141,116 @@ class ProfilePage extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Diálogo de confirmación con contraseña para eliminar la propia cuenta.
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog();
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final TextEditingController _passwordController = TextEditingController();
+  bool _submitting = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final String password = _passwordController.text;
+    if (password.isEmpty) {
+      setState(() => _error = 'Ingresa tu contraseña actual.');
+      return;
+    }
+
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+
+    final AuthState authState = context.read<AuthState>();
+    final bool eliminada = await authState.eliminarCuenta(password: password);
+    if (!mounted) return;
+
+    if (!eliminada) {
+      setState(() {
+        _submitting = false;
+        _error = authState.errorMessage ?? 'No se pudo eliminar la cuenta.';
+      });
+      return;
+    }
+
+    context.read<CartState>().clear();
+    Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('¿Eliminar tu cuenta?'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Text(
+              'Se desactivará tu cuenta y se borrarán tus datos personales. '
+              'Tus pedidos quedarán registrados de forma anónima. '
+              'Esta acción no se puede deshacer.',
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _passwordController,
+              enabled: !_submitting,
+              obscureText: true,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Contraseña actual',
+                prefixIcon: Icon(Icons.lock_outline),
+              ),
+              onSubmitted: (_) => _submitting ? null : _submit(),
+            ),
+            if (_error != null) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: const TextStyle(color: AppColors.danger, fontSize: 13),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: _submitting ? null : _submit,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.danger,
+            foregroundColor: Colors.white,
+          ),
+          child: _submitting
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Eliminar cuenta'),
+        ),
+      ],
     );
   }
 }

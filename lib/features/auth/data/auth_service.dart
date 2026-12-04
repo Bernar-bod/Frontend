@@ -99,15 +99,51 @@ class AuthService {
       if (status == 422) {
         throw AuthException(
           'Revisa los datos ingresados e inténtalo de nuevo.',
-          detail:
-              serverDetail is String && serverDetail.isNotEmpty
-                  ? serverDetail
-                  : null,
+          detail: serverDetail is String && serverDetail.isNotEmpty
+              ? serverDetail
+              : null,
           statusCode: 422,
         );
       }
       throw AuthException(
         _registerFallback,
+        detail: ApiClient.friendlyMessage(error),
+        statusCode: status,
+      );
+    }
+  }
+
+  /// Elimina la cuenta de la sesión actual tras confirmar la contraseña.
+  Future<void> deleteAccount({required String password}) async {
+    try {
+      await _apiClient.dio.post<dynamic>(
+        '/auth/me/eliminar',
+        data: <String, String>{'password': password},
+      );
+    } on DioException catch (error) {
+      final int? status = error.response?.statusCode;
+      final Object? serverDetail = _serverDetail(error.response?.data);
+
+      if (status == 400 || status == 401) {
+        throw AuthException(
+          serverDetail is String && serverDetail.isNotEmpty
+              ? serverDetail
+              : 'La contraseña no coincide.',
+          detail: ApiClient.friendlyMessage(error),
+          statusCode: status,
+        );
+      }
+      if (status == 409) {
+        throw AuthException(
+          serverDetail is String && serverDetail.isNotEmpty
+              ? serverDetail
+              : 'No se puede eliminar esta cuenta en este momento.',
+          detail: ApiClient.friendlyMessage(error),
+          statusCode: 409,
+        );
+      }
+      throw AuthException(
+        'No se pudo eliminar la cuenta. Verifica tu conexión e inténtalo de nuevo.',
         detail: ApiClient.friendlyMessage(error),
         statusCode: status,
       );

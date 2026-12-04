@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../auth/state/auth_state.dart';
 import '../../shared/widgets/order_status_chip.dart';
 import '../data/order_summary.dart';
 import '../data/orders_service.dart';
@@ -25,12 +27,18 @@ class OrderHistoryList extends StatefulWidget {
 }
 
 class OrderHistoryListState extends State<OrderHistoryList> {
-  late Future<List<OrderSummary>> _future;
+  late Future<OrdersResult> _future;
 
   @override
   void initState() {
     super.initState();
-    _future = widget.ordersService.misPedidos();
+    _future = _cargar();
+  }
+
+  Future<OrdersResult> _cargar() {
+    return widget.ordersService.misPedidos(
+      usuarioId: context.read<AuthState>().user?.id,
+    );
   }
 
   /// Vuelve a consultar los pedidos (por ejemplo, al abrir la pestaña).
@@ -39,77 +47,128 @@ class OrderHistoryListState extends State<OrderHistoryList> {
       return;
     }
     setState(() {
-      _future = widget.ordersService.misPedidos();
+      _future = _cargar();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<OrderSummary>>(
+    return FutureBuilder<OrdersResult>(
       future: _future,
-      builder:
-          (BuildContext context, AsyncSnapshot<List<OrderSummary>> snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
+      builder: (BuildContext context, AsyncSnapshot<OrdersResult> snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 32),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
 
-            if (snapshot.hasError) {
-              return _ErrorState(
-                message:
-                    snapshot.error?.toString() ??
-                    'No se pudieron cargar los pedidos.',
-                onRetry: reload,
-              );
-            }
+        if (snapshot.hasError) {
+          return _ErrorState(
+            message:
+                snapshot.error?.toString() ??
+                'No se pudieron cargar los pedidos.',
+            onRetry: reload,
+          );
+        }
 
-            final List<OrderSummary> pedidos =
-                snapshot.data ?? const <OrderSummary>[];
-            if (pedidos.isEmpty) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
-                child: Column(
-                  children: <Widget>[
-                    Icon(
-                      Icons.receipt_long_outlined,
-                      size: 40,
-                      color: AppColors.muted,
-                    ),
-                    SizedBox(height: 10),
-                    Text(
-                      'Aún no tienes pedidos registrados',
-                      style: TextStyle(color: AppColors.muted),
-                    ),
-                  ],
+        final OrdersResult resultado =
+            snapshot.data ?? const OrdersResult(<OrderSummary>[]);
+        final List<OrderSummary> pedidos = resultado.pedidos;
+        if (pedidos.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Column(
+              children: <Widget>[
+                Icon(
+                  resultado.desdeCache
+                      ? Icons.cloud_off_outlined
+                      : Icons.receipt_long_outlined,
+                  size: 40,
+                  color: AppColors.muted,
                 ),
-              );
-            }
+                const SizedBox(height: 10),
+                Text(
+                  resultado.desdeCache
+                      ? 'Sin conexión: no hay pedidos guardados.'
+                      : 'Aún no tienes pedidos registrados',
+                  style: const TextStyle(color: AppColors.muted),
+                ),
+              ],
+            ),
+          );
+        }
 
-            final ListView lista = ListView.separated(
-              shrinkWrap: widget.shrinkWrap,
-              physics: widget.shrinkWrap
-                  ? const NeverScrollableScrollPhysics()
-                  : const AlwaysScrollableScrollPhysics(),
-              padding: widget.shrinkWrap
-                  ? EdgeInsets.zero
-                  : const EdgeInsets.all(16),
-              itemCount: pedidos.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (BuildContext context, int index) =>
-                  _OrderCard(order: pedidos[index]),
-            );
+        final ListView lista = ListView.separated(
+          shrinkWrap: widget.shrinkWrap,
+          physics: widget.shrinkWrap
+              ? const NeverScrollableScrollPhysics()
+              : const AlwaysScrollableScrollPhysics(),
+          padding: widget.shrinkWrap
+              ? EdgeInsets.zero
+              : const EdgeInsets.all(16),
+          itemCount: pedidos.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemBuilder: (BuildContext context, int index) =>
+              _OrderCard(order: pedidos[index]),
+        );
 
-            if (widget.shrinkWrap) {
-              return lista;
-            }
+        final Widget contenido = resultado.desdeCache
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const _OfflineBanner(
+                    message: 'Sin conexión: mostrando tus pedidos guardados.',
+                  ),
+                  if (widget.shrinkWrap) lista else Expanded(child: lista),
+                ],
+              )
+            : lista;
 
-            return RefreshIndicator(
-              onRefresh: () async => reload(),
-              child: lista,
-            );
-          },
+        if (widget.shrinkWrap) {
+          return contenido;
+        }
+
+        return RefreshIndicator(
+          onRefresh: () async => reload(),
+          child: contenido,
+        );
+      },
+    );
+  }
+}
+
+class _OfflineBanner extends StatelessWidget {
+  const _OfflineBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.warning.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadii.field),
+      ),
+      child: Row(
+        children: <Widget>[
+          const Icon(
+            Icons.cloud_off_outlined,
+            size: 16,
+            color: AppColors.warning,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(fontSize: 12, color: AppColors.warning),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -223,7 +282,11 @@ class _ErrorState extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Column(
         children: <Widget>[
-          const Icon(Icons.cloud_off_outlined, size: 40, color: AppColors.danger),
+          const Icon(
+            Icons.cloud_off_outlined,
+            size: 40,
+            color: AppColors.danger,
+          ),
           const SizedBox(height: 10),
           Text(
             message,

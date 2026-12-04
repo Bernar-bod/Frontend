@@ -48,4 +48,21 @@ class Product {
   }
 
   bool get disponible => stock > 0;
+
+  /// Representación usada por la caché local (RF-25).
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'id': id,
+      'codigo': codigo,
+      'nombre': nombre,
+      'categoria': categoria,
+      'precio': precio,
+      'stock': stock,
+      'stock_minimo': stockMinimo,
+      'descripcion': descripcion,
+      'proveedor': proveedor,
+      'foto_url': fotoUrl,
+      'bajo_stock': bajoStock,
+    };
+  }
 }

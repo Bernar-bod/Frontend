@@ -10,7 +10,7 @@ pagos.
   información; toda la lógica de negocio vive en el backend FastAPI.
 - **Requisitos:** Flutter 3.50.1 / Dart 3.14.0 (o superior compatible).
 
-## Estado actual (Día 4)
+## Estado actual (Día 5)
 
 - Tema PaperControl (Material 3, color primario `#8042EB`).
 - Registro de clientes desde la app (RF-01) y login real contra la API, con
@@ -18,6 +18,15 @@ pagos.
 - Restauración de sesión al abrir la app mediante `/auth/me` y los datos del
   usuario guardados.
 - Perfil con nombre, correo, rol e historial de compras propio (CA-17).
+- Eliminación de la propia cuenta desde Perfil con confirmación de contraseña;
+  el backend anonimiza los datos y cancela los pedidos pendientes.
+- Escáner de códigos de barras en el catálogo (RF-08): abre la ficha del
+  producto con su stock actual, permite ingresar el código manualmente y, si no
+  existe, ofrece registrarlo (solo administrador).
+- Consulta sin conexión (RF-25): el catálogo, las fichas y el historial de
+  pedidos se guardan en SQLite (`sqflite`); sin internet se muestran con un
+  aviso y se pueden buscar/filtrar localmente. Registrar pedidos o productos
+  sigue requiriendo conexión.
 - Catálogo con búsqueda por nombre/código, filtro por categoría y ficha de
   producto con precio, código, proveedor, stock y foto (RF-04, RF-05).
 - Carrito con control de stock y creación de pedidos pendientes (RF-11).

@@ -168,8 +168,35 @@ class AuthState extends ChangeNotifier {
       _errorDetail = error.detail;
       return false;
     } catch (_) {
-      _errorMessage =
-          'No se pudo crear la cuenta. Verifica tu conexión e inténtalo de nuevo.';
+      _errorMessage = 'No se pudo crear la cuenta. Verifica tu conexión e inténtalo de nuevo.';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Elimina la cuenta actual y cierra la sesión local si el servidor confirma.
+  Future<bool> eliminarCuenta({required String password}) async {
+    if (_isLoading) {
+      return false;
+    }
+
+    _isLoading = true;
+    _errorMessage = null;
+    _errorDetail = null;
+    notifyListeners();
+
+    try {
+      await _authService.deleteAccount(password: password);
+      await logout();
+      return true;
+    } on AuthException catch (error) {
+      _errorMessage = error.message;
+      _errorDetail = error.detail;
+      return false;
+    } catch (_) {
+      _errorMessage = 'No se pudo eliminar la cuenta. Verifica tu conexión e inténtalo de nuevo.';
       return false;
     } finally {
       _isLoading = false;
